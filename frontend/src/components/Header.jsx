@@ -46,6 +46,7 @@ export default function Header({ overlay = false }) {
       <div className="header-inner">
         <Logo />
         <nav className="main-nav">
+          <NavLink to="/" end>Home</NavLink>
           <NavLink to="/bills">Bills</NavLink>
           <NavLink to="/members">Members</NavLink>
           <NavLink
