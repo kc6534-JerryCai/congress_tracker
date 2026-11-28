@@ -1,4 +1,5 @@
 import asyncio
+import os
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
@@ -10,10 +11,17 @@ from tracking_activity import member_activity
 
 app = FastAPI(title="Congress Tracker API")
 
+# Sites allowed to call this API from the browser. Local dev uses the Vite proxy, so only the
+# deployed frontend needs listing: set ALLOWED_ORIGINS (comma-separated) on the host, e.g.
+# "https://capitol-ledger.netlify.app".
+ALLOWED_ORIGINS = ["http://localhost:5173"] + [
+    origin.strip().rstrip("/") for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_methods=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
 

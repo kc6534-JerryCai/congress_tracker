@@ -105,6 +105,26 @@ changes without an API key:
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 python -m unittest discover -s backend
 ```
 
+## Deployment
+
+The backend runs on Render and the frontend on Netlify; both redeploy on every
+push to `main`. Configuration lives in [render.yaml](render.yaml) and
+[netlify.toml](netlify.toml); secrets are set in each host's dashboard, never in git.
+
+1. **Backend (Render):** New → Blueprint → this repository. Set `Congress_API`
+   and leave `ALLOWED_ORIGINS` for now. Note the service URL, e.g.
+   `https://capitol-ledger-api.onrender.com` (check `/api/health`).
+2. **Frontend (Netlify):** Add new site → Import from GitHub → this repository
+   (the build settings come from `netlify.toml`). Under Environment variables, set
+   `VITE_API_BASE_URL` to the Render URL and the six `VITE_FIREBASE_*` values from
+   `frontend/.env.local`, then deploy.
+3. **Connect them:** in Render, set `ALLOWED_ORIGINS` to the Netlify URL (e.g.
+   `https://capitol-ledger.netlify.app`). In Firebase console → Authentication →
+   Settings → Authorized domains, add the Netlify domain.
+
+Render's free plan sleeps after about 15 idle minutes, so the first page load
+after a quiet spell can take ~50 seconds while the backend wakes up.
+
 ## API endpoints
 
 | Endpoint | Description |
