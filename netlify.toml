@@ -1,0 +1,18 @@
+# Netlify build settings for the React frontend. Netlify reads this on every deploy.
+# Set these in Netlify -> Site configuration -> Environment variables (not in git):
+#   VITE_API_BASE_URL                 the Render backend URL
+#   VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID,
+#   VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Single-page app: let React Router handle /bills/119/hr/1 etc. on a refresh or direct link.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

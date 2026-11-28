@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 
+// Where the FastAPI backend lives. Empty in local dev (Vite proxies /api to localhost:8000);
+// set VITE_API_BASE_URL on the host for the deployed site, e.g. https://capitol-ledger-api.onrender.com
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
 export async function apiGet(path, params = {}) {
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== "" && v != null)
   ).toString();
-  const res = await fetch(`/api${path}${qs ? `?${qs}` : ""}`);
+  const res = await fetch(`${API_BASE}/api${path}${qs ? `?${qs}` : ""}`);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.detail || `Request failed (${res.status})`);
