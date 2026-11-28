@@ -499,3 +499,5 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .tracking-card { padding: 14px 16px; }
 .tracking-card p { margin: 8px 0; overflow-wrap: anywhere; }
+.tracking-card .notification-subject { margin: 4px 0 0; color: var(--text); font-weight: 600; }
+.tracking-card .notification-subject + p { margin-top: 6px; color: var(--muted); }

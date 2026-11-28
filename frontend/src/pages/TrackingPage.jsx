@@ -8,8 +8,10 @@ import {
   followLink, followsCollection, loginFor, notificationsCollection, useTrackingSnapshot,
 } from "../tracking.js";
 
-function Notification({ item }) {
+/** `fallbackSubject` covers notifications written before the worker stored `subject`. */
+function Notification({ item, fallbackSubject }) {
   const { label, message, link, read, createdAt } = item.data();
+  const subject = item.data().subject || fallbackSubject;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
 
@@ -36,6 +38,7 @@ function Notification({ item }) {
         <Link to={link}><strong>{label}</strong></Link>
         <span className="muted small">{createdAt?.toDate().toLocaleString()}</span>
       </div>
+      {subject && <p className="notification-subject">{subject}</p>}
       <p>{message}</p>
       {read === false && (
         <button type="button" className="btn btn-light" onClick={markRead} disabled={pending}>
@@ -81,6 +84,10 @@ function TrackingContent({ uid }) {
   const notificationState = useTrackingSnapshot(notifications);
   const docs = followState.snapshot?.docs || [];
   const alerts = notificationState.snapshot?.docs || [];
+  // Bill follows store the bill title; use it for notifications that predate `subject`.
+  const billTitles = Object.fromEntries(
+    docs.filter((d) => d.data().kind === "bill").map((d) => [d.id, d.data().title])
+  );
 
   return (
     <>
@@ -89,7 +96,9 @@ function TrackingContent({ uid }) {
         {notificationState.loading ? <p className="muted">Loading notifications…</p>
           : notificationState.error ? <p className="error" role="alert">Couldn't load notifications.</p>
           : alerts.length ? (
-            <ul className="card-list">{alerts.map((item) => <Notification item={item} key={item.id} />)}</ul>
+            <ul className="card-list">{alerts.map((item) => (
+              <Notification item={item} key={item.id} fallbackSubject={billTitles[item.data().followId]} />
+            ))}</ul>
           ) : <p className="muted">No notifications yet.</p>}
       </section>
       {followState.loading ? <p className="muted">Loading follows…</p>

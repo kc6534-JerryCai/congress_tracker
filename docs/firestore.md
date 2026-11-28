@@ -48,6 +48,7 @@ Created by the backend with the Firebase Admin SDK (clients cannot create them).
 |---|---|---|
 | `followId` | string | The follow that changed |
 | `label` | string | e.g. `H.R. 1234` |
+| `subject` | string | Title of the bill the update is about (for a member, the bill they acted on). Missing on notifications written before this field existed |
 | `message` | string | e.g. the new latest action |
 | `link` | string | e.g. `/bills/119/hr/1234` |
 | `read` | boolean | Unread count = number with `read == false` |

@@ -42,6 +42,7 @@ class TrackingTest(unittest.IsolatedAsyncioTestCase):
         })
         congress = {
             "/bill/119/hr/1": {"bill": {
+                "title": "One Big Act",
                 "updateDate": "2026-11-21T14:00:00Z",
                 "latestAction": {"text": "Passed House", "actionDate": "2026-11-21"},
             }},
@@ -70,6 +71,7 @@ class TrackingTest(unittest.IsolatedAsyncioTestCase):
             bill_alert = next(n for n in notifications if n.get("followId") == "bill-119-hr-1")
             self.assertEqual(bill_alert.get("message"), "Passed House")
             self.assertEqual(bill_alert.get("link"), "/bills/119/hr/1")
+            self.assertEqual(bill_alert.get("subject"), "One Big Act")
             bill = await user.collection("follows").document("bill-119-hr-1").get()
             self.assertEqual(bill.get("lastSeenAction"), "Passed House")
         self.assertEqual((await member.get()).get("lastSeenActivityId"), "119-hr-3")
