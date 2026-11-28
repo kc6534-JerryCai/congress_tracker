@@ -10,7 +10,7 @@ import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import {
   addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs,
-  getFirestore, serverTimestamp, setDoc, updateDoc,
+  getFirestore, increment, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore";
 
 const PROJECT = "demo-capitol-ledger";
@@ -69,4 +69,54 @@ test("comments: public read, post as yourself, delete only your own", async () =
   await denied(updateDoc(doc(alice.db, "comments", ref.id), { text: "edited" }));
   await denied(deleteDoc(doc(bob.db, "comments", ref.id)));
   await deleteDoc(doc(alice.db, "comments", ref.id));
+});
+
+test("comment likes: once per user, and the count only moves with the like", async () => {
+  const ref = await addDoc(collection(alice.db, "comments"), {
+    billId: "119-hr-1", uid: alice.uid, displayName: "Alice", text: "Like me", likeCount: 0, createdAt: serverTimestamp(),
+  });
+  const bobRef = doc(bob.db, "comments", ref.id);
+  const like = (who, uid, delta) => {
+    const batch = writeBatch(who.db);
+    const likeRef = doc(who.db, "comments", ref.id, "likes", uid);
+    if (delta > 0) batch.set(likeRef, { createdAt: serverTimestamp() });
+    else batch.delete(likeRef);
+    batch.update(doc(who.db, "comments", ref.id), { likeCount: increment(delta) });
+    return batch.commit();
+  };
+
+  await like(bob, bob.uid, 1);
+  assert.equal((await getDoc(bobRef)).data().likeCount, 1);
+  await denied(like(bob, bob.uid, 1)); // second like
+  await denied(updateDoc(bobRef, { likeCount: 50 })); // count without a like doc
+  await denied(like(bob, alice.uid, 1)); // liking as someone else
+  await denied(updateDoc(bobRef, { text: "edited" }));
+  await like(bob, bob.uid, -1);
+  assert.equal((await getDoc(bobRef)).data().likeCount, 0);
+  await deleteDoc(doc(alice.db, "comments", ref.id));
+});
+
+test("replies and reports", async () => {
+  const parent = await addDoc(collection(alice.db, "comments"), {
+    billId: "119-hr-1", uid: alice.uid, displayName: "Alice", text: "Parent", createdAt: serverTimestamp(),
+  });
+  const reply = await addDoc(collection(bob.db, "comments"), {
+    billId: "119-hr-1", uid: bob.uid, displayName: "Bob", text: "Reply", likeCount: 0,
+    replyToId: parent.id, replyToName: "Alice", createdAt: serverTimestamp(),
+  });
+  await denied(addDoc(collection(bob.db, "comments"), { // replyToId without replyToName
+    billId: "119-hr-1", uid: bob.uid, displayName: "Bob", text: "x", replyToId: parent.id, createdAt: serverTimestamp(),
+  }));
+  await denied(addDoc(collection(bob.db, "comments"), { // starting with likes
+    billId: "119-hr-1", uid: bob.uid, displayName: "Bob", text: "x", likeCount: 99, createdAt: serverTimestamp(),
+  }));
+
+  const report = { commentId: parent.id, billId: "119-hr-1", uid: bob.uid, createdAt: serverTimestamp() };
+  await setDoc(doc(bob.db, "reports", `${bob.uid}_${parent.id}`), report);
+  await denied(setDoc(doc(bob.db, "reports", `${bob.uid}_${parent.id}`), report)); // twice
+  await denied(setDoc(doc(bob.db, "reports", `${alice.uid}_${parent.id}`), { ...report, uid: alice.uid })); // as Alice
+  await denied(getDoc(doc(bob.db, "reports", `${bob.uid}_${parent.id}`))); // reading reports
+
+  await deleteDoc(doc(bob.db, "comments", reply.id));
+  await deleteDoc(doc(alice.db, "comments", parent.id));
 });

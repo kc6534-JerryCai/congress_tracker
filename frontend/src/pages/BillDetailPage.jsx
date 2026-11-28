@@ -44,6 +44,8 @@ export default function BillDetailPage() {
   const openComments = () => {
     setParams({ tab: "comments" }, { replace: true });
     document.getElementById("bill-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // The composer mounts with the tab; focus it once it exists (it's fixed, so no extra scroll).
+    setTimeout(() => document.getElementById("comment-input")?.focus({ preventScroll: true }), 0);
   };
   const sponsor = bill.sponsors[0];
   const sponsorName = sponsor && splitMemberName(sponsor.fullName);
@@ -129,7 +131,8 @@ export default function BillDetailPage() {
         )}
       </div>
 
-      {commentState.available && <CommentFab count={counts.comments} onClick={openComments} />}
+      {/* On the Comments tab the floating composer takes the bottom of the screen instead. */}
+      {commentState.available && tab !== "comments" && <CommentFab count={counts.comments} onClick={openComments} />}
 
       <p className="source-note">
         Source: Congress.gov.{" "}
