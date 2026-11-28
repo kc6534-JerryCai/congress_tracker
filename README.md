@@ -73,8 +73,14 @@ Run one check from the repository root:
 python backend/check_tracking.py
 ```
 
-For hourly alerts, configure the same command as an hourly job on the backend
-host. For example, use this crontab entry with paths adjusted for the host:
+In production the worker runs hourly on GitHub Actions
+([.github/workflows/check-tracking.yml](.github/workflows/check-tracking.yml)).
+It needs two repository secrets (Settings → Secrets and variables → Actions):
+`CONGRESS_API` (the Congress.gov key) and `FIREBASE_SERVICE_ACCOUNT` (the JSON
+key from Firebase console → Project settings → Service accounts). Use
+**Actions → Check tracked items → Run workflow** to trigger a check by hand.
+
+To run it on your own host instead, use a crontab entry with paths adjusted for the host:
 
 ```cron
 0 * * * * cd /path/to/congress_tracker && /path/to/venv/bin/python backend/check_tracking.py
