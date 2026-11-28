@@ -68,9 +68,36 @@ composite index Firestore links to in its error message.
 |---|---|---|
 | `billId` | string | `119-hr-1234` |
 | `uid` | string | Must equal the author's auth uid |
-| `displayName` | string | Copied at posting time so readers don't need the author's profile |
+| `displayName` | string | Copied at posting time so readers don't need the author's profile (≤ 100 chars) |
 | `text` | string | 1–2000 characters |
 | `createdAt` | timestamp | Must be `serverTimestamp()` |
+| `likeCount` | number | Starts at 0; changes only by ±1 together with a like document |
+| `replyToId` | string | Optional: id of the comment being answered |
+| `replyToName` | string | Optional, with `replyToId`: that comment's author name |
 
 Anyone can read. Signed-in users can create with their own `uid` and delete
-their own comments; nobody can edit.
+their own comments. The text can't be edited; the only allowed update is
+`likeCount` moving by exactly one.
+
+### `comments/{commentId}/likes/{uid}` — one like per user
+
+| Field | Type | Notes |
+|---|---|---|
+| `createdAt` | timestamp | Must be `serverTimestamp()` |
+
+The client writes the like document and `likeCount: increment(±1)` in one
+batch; the rules check each against the other, so a user can't like twice or
+change the count on its own. Anyone can read likes. Deleting a comment leaves
+its likes behind (harmless; nothing lists them).
+
+## `reports/{uid}_{commentId}` — flagged comments
+
+| Field | Type | Notes |
+|---|---|---|
+| `commentId` | string | The reported comment |
+| `billId` | string | Where it was posted, for finding it |
+| `uid` | string | Who reported it |
+| `createdAt` | timestamp | Must be `serverTimestamp()` |
+
+Signed-in users can create one report per comment. Nobody can read reports
+from the browser; review them in the Firebase console.

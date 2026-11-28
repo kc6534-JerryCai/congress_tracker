@@ -27,19 +27,72 @@ service cloud.firestore {
     }
 
     // comments/{commentId}: anyone can read; signed-in users post as themselves
-    // and can delete only their own. Comments can't be edited.
+    // and can delete only their own. The text can't be edited; the only change
+    // allowed is likeCount moving by exactly one, together with the liker's
+    // likes/{uid} document (see below), so nobody can inflate the count.
     match /comments/{commentId} {
+      function likePath() {
+        return /databases/$(database)/documents/comments/$(commentId)/likes/$(request.auth.uid);
+      }
+
       allow read: if true;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['billId', 'uid', 'displayName', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['billId', 'uid', 'displayName', 'text', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['billId', 'uid', 'displayName', 'text', 'createdAt',
+                                                  'likeCount', 'replyToId', 'replyToName'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.billId is string
         && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 100
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 2000
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.get('likeCount', 0) == 0
+        // A reply names the comment it answers; both fields or neither.
+        && (request.resource.data.keys().hasAny(['replyToId', 'replyToName'])
+              ? request.resource.data.replyToId is string
+                && request.resource.data.replyToName is string
+                && request.resource.data.replyToName.size() <= 100
+              : true);
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+        && (
+          (request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1
+            && !exists(likePath()) && existsAfter(likePath()))
+          ||
+          (request.resource.data.likeCount == resource.data.get('likeCount', 0) - 1
+            && exists(likePath()) && !existsAfter(likePath()))
+        );
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // comments/{commentId}/likes/{uid}: one like per user, written in the same
+      // batch as the likeCount change on the comment.
+      match /likes/{uid} {
+        function comment(after) {
+          return after
+            ? getAfter(/databases/$(database)/documents/comments/$(commentId)).data
+            : get(/databases/$(database)/documents/comments/$(commentId)).data;
+        }
+        allow read: if true;
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && comment(true).likeCount == comment(false).get('likeCount', 0) + 1;
+        allow delete: if isOwner(uid)
+          && comment(true).likeCount == comment(false).get('likeCount', 0) - 1;
+      }
+    }
+
+    // reports/{uid}_{commentId}: signed-in users flag a comment once. Only
+    // admins read them (Firebase console or the Admin SDK).
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['commentId', 'billId', 'uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && reportId == request.auth.uid + '_' + request.resource.data.commentId
+        && request.resource.data.billId is string
+        && request.resource.data.createdAt == request.time;
     }
   }
 }
