@@ -57,9 +57,11 @@ The user can read and delete them, and can change only `read`.
 
 ## `comments/{commentId}` — bill discussion (Task 4)
 
-Auto-generated id. Query with
-`where("billId", "==", "119-hr-1234"), orderBy("createdAt", "desc")`;
-Firestore will ask for a composite index the first time (the error links to it).
+Auto-generated id. The bill page ([`frontend/src/comments.js`](../frontend/src/comments.js))
+listens to `where("billId", "==", "119-hr-1234")` and sorts newest-first in the
+browser, so no composite index is needed. If a bill ever gets thousands of
+comments, switch to `orderBy("createdAt", "desc")` with `limit()` and create the
+composite index Firestore links to in its error message.
 
 | Field | Type | Notes |
 |---|---|---|

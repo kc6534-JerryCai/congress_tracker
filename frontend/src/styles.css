@@ -499,3 +499,48 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .tracking-card { padding: 14px 16px; }
 .tracking-card p { margin: 8px 0; overflow-wrap: anywhere; }
+
+/* ---------- Bill comments ---------- */
+.comments { max-width: 720px; }
+.comment-login { padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.comment-form { display: grid; gap: 8px; }
+.comment-form textarea {
+  width: 100%; min-height: 84px; padding: 10px 12px; resize: vertical;
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.comment-form textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.comment-form-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.comment-form-foot button { padding: 8px 20px; font-weight: 600; }
+.comment-form .error { margin: 0; }
+.comment-list { list-style: none; margin: 24px 0 0; padding: 0; }
+.comment { padding: 16px 0; border-top: 1px solid var(--border); }
+.comment-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.comment-you {
+  padding: 0 6px; border-radius: 4px; background: #dbe9ff; color: #173865;
+  font-size: 0.75rem; font-weight: 600;
+}
+.comment-delete { margin-left: auto; font-size: 0.85rem; }
+.comment-text { margin: 6px 0 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Room below the last line so the floating button never hides it. */
+.bill-page:has(.comment-fab) { padding-bottom: 88px; }
+
+/* Floating round button, bottom-left, with a red count badge. */
+.comment-fab {
+  position: fixed; left: 24px; bottom: 24px; z-index: 20;
+  display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
+  border-radius: 50%; border: 0; background: var(--ink); color: #fff;
+  box-shadow: 0 6px 18px rgba(22, 25, 29, 0.25);
+  transition: transform 0.15s ease;
+}
+.comment-fab:hover { transform: translateY(-2px); }
+.comment-fab:focus-visible { outline: 3px solid var(--ledger-blue-light); outline-offset: 3px; }
+.comment-fab-badge {
+  position: absolute; top: -2px; right: -2px; min-width: 22px; height: 22px; padding: 0 6px;
+  display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--bg);
+  background: #e5484d; color: #fff; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .comment-fab { left: 16px; bottom: 16px; width: 52px; height: 52px; }
+}
