@@ -1,6 +1,10 @@
+import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { billLabel, formatDate, splitMemberName, useApi } from "../api.js";
 import FollowButton from "../components/FollowButton.jsx";
+import CommentFab from "../components/CommentFab.jsx";
+import CommentsPanel from "../components/CommentsPanel.jsx";
+import { useBillComments } from "../comments.js";
 
 const CHAMBER_NOUN = { hr: "House bill", s: "Senate bill", hres: "House resolution", sres: "Senate resolution" };
 
@@ -8,6 +12,7 @@ const TABS = [
   ["summary", "Summary"],
   ["text", "Text"],
   ["actions", "Actions"],
+  ["comments", "Comments"], // Stored in Firestore, not Congress.gov; see CommentsPanel.
   ["titles", "Titles"],
   ["amendments", "Amendments"],
   ["cosponsors", "Cosponsors"],
@@ -23,11 +28,23 @@ export default function BillDetailPage() {
   const [params, setParams] = useSearchParams();
   const base = `/bills/${congress}/${type}/${number}`;
   const { data: bill, error, loading } = useApi(base);
+  const commentState = useBillComments(`${congress}-${type.toLowerCase()}-${number}`);
+
+  // On narrow screens the tab bar scrolls sideways; keep the active tab in view.
+  useEffect(() => {
+    const active = document.querySelector("#bill-tabs .tab.active");
+    if (active) active.parentElement.scrollLeft = active.offsetLeft - active.parentElement.offsetLeft - 16;
+  }, [params, loading]);
 
   if (loading) return <p className="muted">Loading…</p>;
   if (error) return <p className="error">{error.message}</p>;
 
   const tab = params.get("tab") || defaultTab(bill.counts);
+  const counts = { ...bill.counts, comments: commentState.comments.length };
+  const openComments = () => {
+    setParams({ tab: "comments" }, { replace: true });
+    document.getElementById("bill-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const sponsor = bill.sponsors[0];
   const sponsorName = sponsor && splitMemberName(sponsor.fullName);
   const cosponsors = bill.counts.cosponsors;
@@ -90,23 +107,29 @@ export default function BillDetailPage() {
         )}
       </header>
 
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" id="bill-tabs">
         {TABS.map(([key, label]) => (
           <button
             key={key}
             role="tab"
             aria-selected={tab === key}
-            className={`tab${tab === key ? " active" : ""}${bill.counts[key] ? "" : " empty"}`}
+            className={`tab${tab === key ? " active" : ""}${counts[key] ? "" : " empty"}`}
             onClick={() => setParams({ tab: key }, { replace: true })}
           >
-            {label} <span className="tab-count">{bill.counts[key].toLocaleString()}</span>
+            {label} <span className="tab-count">{counts[key].toLocaleString()}</span>
           </button>
         ))}
       </div>
 
       <div className="tab-panel" role="tabpanel">
-        <SectionPanel key={tab} base={base} tab={tab} bill={bill} onSwitch={(t) => setParams({ tab: t }, { replace: true })} />
+        {tab === "comments" ? (
+          <CommentsPanel billId={billId} state={commentState} />
+        ) : (
+          <SectionPanel key={tab} base={base} tab={tab} bill={bill} onSwitch={(t) => setParams({ tab: t }, { replace: true })} />
+        )}
       </div>
+
+      {commentState.available && <CommentFab count={counts.comments} onClick={openComments} />}
 
       <p className="source-note">
         Source: Congress.gov.{" "}

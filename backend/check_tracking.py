@@ -79,6 +79,8 @@ async def record_activity(db: AsyncClient, original, activity: Activity, link: s
         batch.create(notification, {
             "followId": ref.id,
             "label": previous.get("label") or ref.id,
+            # Bill title, so a reader can tell what the update is about.
+            "subject": activity.subject or previous.get("title") or "",
             "message": message,
             "link": link,
             "read": False,

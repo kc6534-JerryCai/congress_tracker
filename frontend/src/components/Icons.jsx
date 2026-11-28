@@ -18,6 +18,10 @@ export const ArrowRight = (p) => (
   <svg {...base} {...p}><path d="M4 12h16M14 6l6 6-6 6" /></svg>
 );
 
+export const CommentIcon = (p) => (
+  <svg {...base} {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+);
+
 export const ArrowLeft = (p) => (
   <svg {...base} {...p}><path d="M20 12H4M10 6l-6 6 6 6" /></svg>
 );

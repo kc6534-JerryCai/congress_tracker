@@ -48,6 +48,7 @@ Created by the backend with the Firebase Admin SDK (clients cannot create them).
 |---|---|---|
 | `followId` | string | The follow that changed |
 | `label` | string | e.g. `H.R. 1234` |
+| `subject` | string | Title of the bill the update is about (for a member, the bill they acted on). Missing on notifications written before this field existed |
 | `message` | string | e.g. the new latest action |
 | `link` | string | e.g. `/bills/119/hr/1234` |
 | `read` | boolean | Unread count = number with `read == false` |
@@ -57,9 +58,11 @@ The user can read and delete them, and can change only `read`.
 
 ## `comments/{commentId}` — bill discussion (Task 4)
 
-Auto-generated id. Query with
-`where("billId", "==", "119-hr-1234"), orderBy("createdAt", "desc")`;
-Firestore will ask for a composite index the first time (the error links to it).
+Auto-generated id. The bill page ([`frontend/src/comments.js`](../frontend/src/comments.js))
+listens to `where("billId", "==", "119-hr-1234")` and sorts newest-first in the
+browser, so no composite index is needed. If a bill ever gets thousands of
+comments, switch to `orderBy("createdAt", "desc")` with `limit()` and create the
+composite index Firestore links to in its error message.
 
 | Field | Type | Notes |
 |---|---|---|
