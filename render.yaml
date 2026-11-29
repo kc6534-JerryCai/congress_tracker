@@ -18,3 +18,9 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS # the Netlify site URL, e.g. https://capitol-ledger.netlify.app
         sync: false
+      - key: ANTHROPIC_API_KEY # Quill's model access (optional; Quill says "not configured" without it)
+        sync: false
+      - key: QUILL_SECRET # random string that signs Quill confirmation buttons
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
+        value: capitol-ledger-6b69c

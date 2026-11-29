@@ -3,3 +3,4 @@ uvicorn[standard]
 httpx
 python-dotenv
 firebase-admin>=7.0,<8
+anthropic>=2.14,<3

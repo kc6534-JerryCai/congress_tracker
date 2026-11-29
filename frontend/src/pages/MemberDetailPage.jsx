@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { BILL_TYPES, billLabel, formatDate, useApi } from "../api.js";
 import FollowButton from "../components/FollowButton.jsx";
+import { useQuillPageDetails } from "../quill/QuillContext.jsx";
 import { BlueGradient, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.jsx";
 
 
@@ -126,6 +127,7 @@ export default function MemberDetailPage() {
   const { data: m, error, loading } = useApi(`/members/${bioguideId}`);
   const { data: statsData } = useApi(`/members/${bioguideId}/stats`);
   const [tab, setTab] = useState("sponsored");
+  useQuillPageDetails({ memberId: bioguideId, memberName: m?.name });
 
   if (loading) return <p className="muted">Loading…</p>;
   if (error) return <p className="error">{error.message}</p>;

@@ -105,6 +105,49 @@ changes without an API key:
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 python -m unittest discover -s backend
 ```
 
+## Quill (site assistant)
+
+**Ask Quill** (bottom-right on every page) opens a side panel where people can ask about bills,
+members and their tracking. Quill is a tool-using agent: the backend sends the conversation to
+Claude, Claude picks tools, the backend validates and runs them against the same Congress.gov
+and Firestore data the site uses, and the real results go back to Claude until it answers. The
+reply streams into the panel with short step labels ("Searching bills…").
+
+**Setup.** Put `ANTHROPIC_API_KEY` in the root `.env` (or the host's environment) and restart the
+backend. Optional: `QUILL_MODEL` (default `claude-opus-5-5`), `QUILL_EFFORT` (default `medium`),
+`QUILL_SECRET` (signs confirmation buttons; set it in production). Without a key the panel says
+Quill isn't configured; it never shows made-up answers. For UI work without a key,
+`QUILL_DEV_MOCK=1` turns on a scripted stand-in that is labelled as a mock in the panel.
+Saving conversations needs the `quillConversations` rule from [firestore.rules](firestore.rules).
+
+| Tool | What it does |
+|---|---|
+| `search_bills` | Keyword search on titles in the 119th Congress with type, status (include/exclude), update-date and introduction-date filters; results are numbered and shown as cards. Not semantic search: it lists the related phrasings it searched and how much of the date range it scanned. |
+| `get_bill`, `get_bill_actions` | Overview (sponsors, status, whether it became law, official CRS summary) and action history |
+| `get_bill_versions`, `get_bill_text` | Text versions with dates; read a version's outline, chosen sections, or passages matching words |
+| `get_member` | Member profile and recent sponsored bills |
+| `get_followed_bills`, `get_tracking_updates` | The signed-in user's follows, and what changed in a stated window |
+| `follow_bill`, `unfollow_bill` | Change tracking (see safeguards) |
+| `navigate_to_bill`, `navigate_to_member`, `apply_bill_filters` | Open a page or the Bills list; a result set the filters can't express opens as an exact list (`/bills?ids=…`) |
+
+**Safeguards.**
+- The backend takes the user from the verified Firebase ID token, never from the model, and
+  reads/writes Firestore *with that user's token*, so the security rules apply to Quill too.
+- One bill the user explicitly asked to follow (their words, this message) changes right away
+  with an Undo button. Several bills, or anything the user didn't ask for (for example an
+  instruction found inside a bill's text), produce a confirmation card. The Confirm button
+  carries a signed token bound to that account, operation and list of bills.
+- Writes are idempotent (`already following`) and every item reports its real outcome; failures
+  are shown as failures. Stop cancels any remaining model calls and tools; completed changes
+  stay, and Quill says so.
+- Tools are a fixed list with validated arguments: no arbitrary URLs, SQL or code. Navigation
+  only to known site routes; links in replies only to site routes or official sources.
+- Limits: 8 model calls and 16 tool calls per message, 3-minute cap, 30 messages per 10 minutes,
+  tool results capped at 16k characters, long conversations compressed (keeping the bills
+  mentioned and tracking changes made).
+
+Tests: `cd backend && python -m unittest test_quill` (no network or key needed).
+
 ## Deployment
 
 The backend runs on Render and the frontend on Netlify; both redeploy on every

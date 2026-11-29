@@ -26,7 +26,7 @@ ALLOWED_ORIGINS = ["http://localhost:5173"] + [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -176,6 +176,19 @@ async def list_bills(
         "bills": await _with_sponsors(matches[offset : offset + limit]),
         "note": " ".join(notes) if notes else None,
     }
+
+
+@app.get("/api/bills/batch")
+async def bills_batch(ids: str = Query(..., description="Comma-separated bill ids like 119-hr-1,119-s-5 (max 50)")):
+    """A fixed set of bills, e.g. a Quill search result that the list filters can't express."""
+    keys = []
+    for raw in ids.split(",")[:50]:
+        m = re.fullmatch(r"(\d{2,3})-([a-z]+)-(\d{1,5})", raw.strip().lower())
+        if m and m.group(2) in CONGRESS_GOV_SLUGS and (m.group(1), m.group(2), m.group(3)) not in keys:
+            keys.append((m.group(1), m.group(2), m.group(3)))
+    details = await asyncio.gather(*(cc.get(f"/bill/{c}/{t}/{n}") for c, t, n in keys), return_exceptions=True)
+    bills = [_bill_summary(d["bill"]) for d in details if not isinstance(d, Exception)]
+    return {"count": len(bills), "bills": await _with_sponsors(bills), "missing": len(keys) - len(bills)}
 
 
 async def _with_sponsors(bills: list[dict]) -> list[dict]:
@@ -602,3 +615,9 @@ async def member_stats(bioguide_id: str):
 @app.get("/api/health")
 async def health():
     return {"ok": True}
+
+
+# Quill (the site assistant). Imported last: its tools reuse the functions above.
+import quill_api  # noqa: E402
+
+app.include_router(quill_api.router)

@@ -40,6 +40,21 @@ compares the saved activity with Congress.gov and uses an atomic batch to update
 the follow and create a notification together. Only the owner can read or
 write their follows from the client.
 
+## `users/{uid}/quillConversations/{id}` — saved Quill conversations
+
+Written by the browser after each Quill reply; only the owner can read, write or delete.
+
+| Field | Type | Notes |
+|---|---|---|
+| `title` | string | First message, ≤ 120 characters |
+| `display` | string | JSON: what the panel shows (messages, cards) |
+| `history` | string | JSON: what the model needs to continue (no thinking blocks) |
+| `createdAt` | timestamp | |
+| `updatedAt` | timestamp | Must be `serverTimestamp()` |
+
+The browser trims the oldest messages to keep a document under Firestore's 1 MiB limit.
+Signed-out conversations are not saved.
+
 ## `users/{uid}/notifications/{id}` — update alerts (Task 2)
 
 Created by the backend with the Firebase Admin SDK (clients cannot create them).

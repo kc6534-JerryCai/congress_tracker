@@ -6,6 +6,41 @@ import BillTile from "../components/BillTile.jsx";
 const PAGE_SIZE = 24;
 
 export default function BillsPage() {
+  const [params] = useSearchParams();
+  return params.get("ids") ? <FixedBills ids={params.get("ids")} /> : <FilteredBills />;
+}
+
+/** An exact set of bills (e.g. a Quill search whose conditions the filters below can't express). */
+function FixedBills({ ids }) {
+  const [, setParams] = useSearchParams();
+  const { data, error, loading } = useApi("/bills/batch", { ids });
+  const asked = ids.split(",").filter(Boolean).length;
+  return (
+    <>
+      <h1>Recent Bills</h1>
+      <div className="fixed-set-banner">
+        <span>Showing a specific set of {asked} bill{asked === 1 ? "" : "s"} from a Quill search.</span>
+        <button type="button" className="btn-secondary" onClick={() => setParams({})}>Back to all bills</button>
+      </div>
+      {error && <p className="error">{error.message}</p>}
+      {loading && <p className="muted">Loading…</p>}
+      {data && !loading && (
+        <>
+          {data.missing > 0 && <p className="muted small">{data.missing} of these couldn't be loaded from Congress.gov.</p>}
+          <ul className="bill-grid">
+            {data.bills.map((b) => (
+              <li key={`${b.type}${b.number}`}>
+                <BillTile bill={b} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
+function FilteredBills() {
   // Keep filters in the URL so the back button and shared links work.
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
