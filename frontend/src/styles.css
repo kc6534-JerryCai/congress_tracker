@@ -630,3 +630,61 @@ button:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 760px) {
   .comment-fab { left: 16px; bottom: 16px; width: 52px; height: 52px; }
 }
+
+/* ---------- Advanced filters, status & vote pills, charts ---------- */
+.filter-date {
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.filter-date input[type="date"] {
+  flex: 0 0 auto; min-width: 145px;
+}
+.btn-secondary {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--text); }
+
+.card-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.status-pill, .vote-pill {
+  display: inline-block; align-self: flex-start;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em;
+}
+.status-introduced { background: #f1f5f9; color: #475569; }
+.status-in-committee { background: #e8eef7; color: #1f4e8c; }
+.status-passed-house { background: #e0f2fe; color: #0369a1; }
+.status-passed-senate { background: #ede9fe; color: #6d28d9; }
+.status-passed-both { background: #ccfbf1; color: #0f766e; }
+.status-to-president { background: #fef3c7; color: #b45309; }
+.status-became-law { background: #dcfce7; color: #15803d; }
+
+.vote-aye, .vote-yea { background: #dcfce7; color: #15803d; }
+.vote-no, .vote-nay { background: #fee2e2; color: #b91c1c; }
+.vote-present { background: #fef3c7; color: #b45309; }
+.vote-not-voting, .vote-not-recorded { background: #f1f5f9; color: #64748b; }
+
+.member-tabs { margin-top: 24px; }
+.table-wrap { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.data-table th {
+  text-align: left; font-weight: 600; font-size: 0.8rem; color: var(--muted);
+  padding: 8px 10px; border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.nowrap { white-space: nowrap; }
+
+.charts-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px;
+}
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 18px 20px; margin-top: 16px;
+}
+.charts-grid .chart-card { margin-top: 0; }
+.chart-wide { grid-column: 1 / -1; }
+.chart-card h2 { margin-top: 0; margin-bottom: 4px; }
+.chart-box { margin-top: 12px; width: 100%; min-width: 0; }
+
+@media (max-width: 760px) {
+  .charts-grid { grid-template-columns: 1fr; }
+}

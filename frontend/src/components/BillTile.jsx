@@ -57,6 +57,11 @@ export default function BillTile({ bill }) {
           ))}
       </div>
       <div className="bill-tile-body">
+        {bill.status && (
+          <span className={`status-pill status-${bill.status.toLowerCase().replace(/\s+/g, "-")}`}>
+            {bill.status}
+          </span>
+        )}
         <h3>
           {billLabel(bill)}: {bill.title}
         </h3>

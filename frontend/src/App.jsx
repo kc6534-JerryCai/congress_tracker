@@ -8,6 +8,7 @@ import MemberDetailPage from "./pages/MemberDetailPage.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import TrackingPage from "./pages/TrackingPage.jsx";
+import StatsPage from "./pages/StatsPage.jsx";
 
 function PageLayout() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/bills/:congress/:type/:number" element={<BillDetailPage />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/members/:bioguideId" element={<MemberDetailPage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/tracking" element={<TrackingPage />} />
           <Route path="/login" element={<AuthPage key="login" mode="login" />} />
           <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
