@@ -468,10 +468,15 @@ async def member_votes(bioguide_id: str, limit: int = Query(15, le=30)):
     used_session = 1
     for session in (2, 1):
         try:
-            data = await cc.get(f"/house-vote/{congress}/{session}", limit=limit, sort="rollCallNumber desc")
-            items = data.get("houseRollCallVotes") or data.get("votes") or []
+            # The list ignores `sort` and puts the newest votes last, so read the tail of it.
+            head = await cc.get(f"/house-vote/{congress}/{session}", limit=1)
+            total = (head.get("pagination") or {}).get("count") or 0
+            if not total:
+                continue
+            data = await cc.get(f"/house-vote/{congress}/{session}", limit=limit, offset=max(total - limit, 0))
+            items = data.get("houseRollCallVotes") or []
             if items:
-                raw_votes = items[:limit]
+                raw_votes = sorted(items, key=lambda v: v.get("rollCallNumber") or 0, reverse=True)
                 used_session = session
                 break
         except httpx.HTTPStatusError:

@@ -87,7 +87,7 @@ class MemberVotesTests(unittest.TestCase):
     def test_reads_nested_member_votes(self):
         responses = {
             "/member/A000001": {"member": {"terms": [{"chamber": "House of Representatives", "congress": 119}]}},
-            "/house-vote/119/2": {"houseRollCallVotes": [
+            "/house-vote/119/2": {"pagination": {"count": 1}, "houseRollCallVotes": [
                 {"rollCallNumber": 42, "startDate": "2026-03-05T14:00:00-05:00", "result": "Passed",
                  "legislationType": "HR", "legislationNumber": "7", "voteType": "Yea-and-Nay"},
             ]},
