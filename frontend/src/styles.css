@@ -697,13 +697,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 
 .quill-fab {
-  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  /* Sits above the "Powered by Netlify" badge that Netlify pins to the bottom-right corner. */
+  position: fixed; right: 24px; bottom: 76px; z-index: 40;
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px;
   background: var(--ink); color: #fff; border: 1px solid var(--ink); border-radius: 999px;
   font-weight: 600; font-size: 0.92rem; box-shadow: 0 4px 14px rgba(22, 25, 29, 0.18);
 }
 .quill-fab:hover { filter: brightness(1.15); }
-body:has(.comment-composer) .quill-fab { bottom: 96px; }
+body:has(.comment-composer) .quill-fab { bottom: 140px; }
 
 .quill-panel {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: 420px; max-width: 100vw;
@@ -823,6 +824,6 @@ body:has(.comment-composer) .quill-fab { bottom: 96px; }
 @media (max-width: 760px) {
   .quill-panel, .quill-panel.wide { width: 100vw; left: 0; border-left: 0; }
   .quill-widen { display: none; }
-  .quill-fab { right: 16px; bottom: 16px; padding: 12px; }
+  .quill-fab { right: 16px; bottom: 72px; padding: 12px; }
   .quill-fab span { display: none; }
 }
