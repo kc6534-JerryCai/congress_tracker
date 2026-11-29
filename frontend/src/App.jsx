@@ -9,6 +9,7 @@ import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import TrackingPage from "./pages/TrackingPage.jsx";
 import StatsPage from "./pages/StatsPage.jsx";
+import Quill from "./quill/QuillPanel.jsx";
 
 function PageLayout() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="*" element={<PlaceholderPage title="Page not found" />} />
         </Route>
       </Routes>
+      <Quill />
     </>
   );
 }

@@ -35,3 +35,43 @@ export const MoreIcon = (p) => (
 export const ArrowLeft = (p) => (
   <svg {...base} {...p}><path d="M20 12H4M10 6l-6 6 6 6" /></svg>
 );
+
+export const QuillIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M20 4c-6 0-11 4-13 11l-1 5" />
+    <path d="M20 4c0 6-4 10-10 11" />
+    <path d="M9 12h5" />
+  </svg>
+);
+
+export const PlusIcon = (p) => (
+  <svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>
+);
+
+export const HistoryIcon = (p) => (
+  <svg {...base} {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>
+);
+
+export const CloseIcon = (p) => (
+  <svg {...base} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+
+export const ExpandIcon = (p) => (
+  <svg {...base} {...p}><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+);
+
+export const CollapseIcon = (p) => (
+  <svg {...base} {...p}><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
+);
+
+export const StopIcon = (p) => (
+  <svg {...base} {...p}><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+);
+
+export const SendIcon = (p) => (
+  <svg {...base} {...p}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+);
+
+export const TrashIcon = (p) => (
+  <svg {...base} {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+);

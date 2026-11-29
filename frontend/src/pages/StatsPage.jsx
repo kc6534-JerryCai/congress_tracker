@@ -4,23 +4,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { useApi } from "../api.js";
-
-const STATUS_COLORS = {
-  Introduced: "#64748b",
-  "In Committee": "#2b5ca6",
-  "Passed House": "#0284c7",
-  "Passed Senate": "#7c3aed",
-  "Passed Both": "#0d9488",
-  "To President": "#d97706",
-  "Became Law": "#16a34a",
-};
+import { BLUE, BlueGradient, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.jsx";
 
 export default function StatsPage() {
   const { data, error, loading } = useApi("/stats/bills");
@@ -29,7 +19,7 @@ export default function StatsPage() {
   if (error) return <p className="error">{error.message}</p>;
 
   const monthData = Object.entries(data.byMonth || {}).map(([month, count]) => ({ month, count }));
-  const statusData = Object.entries(data.byStatus || {}).map(([status, count]) => ({ status, count }));
+  const statusData = statusSeries(data.byStatus);
   const policyData = Object.entries(data.byPolicyArea || {}).map(([area, count]) => ({ area, count }));
   const typeData = Object.entries(data.byType || {}).map(([type, count]) => ({ type, count }));
 
@@ -40,7 +30,7 @@ export default function StatsPage() {
         Overview of the {data.total?.toLocaleString() || 0} most recently updated bills in the 119th Congress.
       </p>
 
-      <dl className="facts">
+      <dl className="facts facts-square">
         <div>
           <dt>Bills analyzed</dt>
           <dd>{data.total?.toLocaleString() || 0}</dd>
@@ -67,22 +57,23 @@ export default function StatsPage() {
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={monthData} margin={{ top: 10, right: 20, left: 0, bottom: 8 }}>
                 <defs>
-                  <linearGradient id="billMonthFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#1f4e8c" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#1f4e8c" stopOpacity={0.03} />
+                  <linearGradient id="monthFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={BLUE.top} stopOpacity={0.35} />
+                    <stop offset="100%" stopColor={BLUE.top} stopOpacity={0.03} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e1e5ea" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#5d6b7c" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#5d6b7c" }} />
-                <Tooltip />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="month" {...axisProps} />
+                <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
+                <Tooltip {...tooltipProps} cursor={{ stroke: "#c9d0d8" }} />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="count"
                   name="Bills"
-                  stroke="#1f4e8c"
+                  stroke={BLUE.line}
                   strokeWidth={2}
-                  fill="url(#billMonthFill)"
+                  fill="url(#monthFill)"
+                  activeDot={{ r: 4, fill: BLUE.line, stroke: "#fff", strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -91,19 +82,18 @@ export default function StatsPage() {
 
         <section className="chart-card">
           <h2>Bills by legislative status</h2>
-          <p className="muted small">Classified from each bill&apos;s latest action text.</p>
+          <p className="muted small">Classified from each bill&apos;s latest action text, in process order.</p>
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={statusData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e1e5ea" />
-                <XAxis dataKey="status" tick={{ fontSize: 11, fill: "#5d6b7c" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#5d6b7c" }} />
-                <Tooltip />
-                <Bar dataKey="count" name="Bills" radius={[4, 4, 0, 0]}>
-                  {statusData.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || "#1f4e8c"} />
-                  ))}
-                </Bar>
+                <defs>
+                  <BlueGradient id="statusFill" />
+                </defs>
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="status" {...axisProps} interval={0} />
+                <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
+                <Tooltip {...tooltipProps} />
+                <Bar dataKey="count" name="Bills" maxBarSize={56} fill="url(#statusFill)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -116,22 +106,20 @@ export default function StatsPage() {
             <p className="muted small">No policy area data available yet.</p>
           ) : (
             <div className="chart-box">
-              <ResponsiveContainer width="100%" height={260}>
+              <ResponsiveContainer width="100%" height={Math.max(220, policyData.length * 30 + 30)}>
                 <BarChart
                   data={policyData}
                   layout="vertical"
-                  margin={{ top: 8, right: 20, left: 16, bottom: 8 }}
+                  margin={{ top: 4, right: 20, left: 8, bottom: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e1e5ea" />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#5d6b7c" }} />
-                  <YAxis
-                    type="category"
-                    dataKey="area"
-                    width={150}
-                    tick={{ fontSize: 11, fill: "#5d6b7c" }}
-                  />
-                  <Tooltip />
-                  <Bar dataKey="count" name="Bills" fill="#2b5ca6" radius={[0, 4, 4, 0]} />
+                  <defs>
+                    <BlueGradient id="policyFill" horizontal />
+                  </defs>
+                  <CartesianGrid {...gridProps} vertical horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} {...axisProps} />
+                  <YAxis type="category" dataKey="area" width={190} {...axisProps} axisLine={false} />
+                  <Tooltip {...tooltipProps} />
+                  <Bar dataKey="count" name="Bills" fill="url(#policyFill)" barSize={16} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
