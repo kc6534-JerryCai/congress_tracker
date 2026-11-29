@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { billLabel, formatDate, useApi } from "../api.js";
+import { BILL_TYPES, billLabel, formatDate, useApi } from "../api.js";
 import FollowButton from "../components/FollowButton.jsx";
 
 const STATUS_COLORS = {
@@ -108,7 +108,7 @@ function VotesSection({ bioguideId }) {
                   <td className="nowrap muted">{formatDate(v.date, "short") || v.date || "—"}</td>
                   <td>{v.question}</td>
                   <td className="nowrap">
-                    {v.legislationType && v.legislationNumber ? (
+                    {BILL_TYPES[v.legislationType] && v.legislationNumber ? (
                       <Link to={`/bills/${v.congress}/${v.legislationType}/${v.legislationNumber}`}>
                         {billLabel({ type: v.legislationType, number: v.legislationNumber })}
                       </Link>

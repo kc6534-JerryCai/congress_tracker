@@ -3,13 +3,25 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent / "bills_index.db"
 
 
-def _connect() -> sqlite3.Connection:
+@contextmanager
+def _connect():
+    """Open the index, commit on success, and always close (Windows can't delete an open file)."""
     conn = sqlite3.connect(DB_PATH)
+    try:
+        with conn:
+            _ensure_schema(conn)
+            yield conn
+    finally:
+        conn.close()
+
+
+def _ensure_schema(conn: sqlite3.Connection) -> None:
     conn.row_factory = sqlite3.Row
     conn.execute(
         """
@@ -27,7 +39,6 @@ def _connect() -> sqlite3.Connection:
         )
         """
     )
-    return conn
 
 
 def upsert_bills(bills: list[dict]) -> int:

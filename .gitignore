@@ -6,3 +6,6 @@ dist/
 *.local
 .firebase/
 *-debug.log
+
+# Local bill search index (rebuilt at runtime)
+backend/bills_index.db

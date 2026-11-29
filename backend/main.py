@@ -498,16 +498,21 @@ async def member_votes(bioguide_id: str, limit: int = Query(15, le=30)):
             )
         except httpx.HTTPStatusError:
             return None
-        member_votes_list = members_data.get("houseVoteMemberVotes") or members_data.get("results") or []
-        match = next((mv for mv in member_votes_list if mv.get("bioguideId") == bioguide_id), None)
-        leg_type = (v.get("legislationType") or "").lower()
-        leg_num = v.get("legislationNumber")
+        # Congress.gov nests the list: {"houseRollCallVoteMemberVotes": {"voteQuestion": ..., "results": [...]}}
+        detail = members_data.get("houseRollCallVoteMemberVotes") or members_data
+        member_votes_list = detail.get("results") or []
+        match = next(
+            (mv for mv in member_votes_list if (mv.get("bioguideID") or mv.get("bioguideId")) == bioguide_id),
+            None,
+        )
+        leg_type = (v.get("legislationType") or detail.get("legislationType") or "").lower()
+        leg_num = v.get("legislationNumber") or detail.get("legislationNumber")
         return {
             "congress": congress,
             "session": used_session,
             "rollNumber": roll,
             "date": (v.get("startDate") or v.get("updateDate") or "")[:10],
-            "question": v.get("voteQuestion") or v.get("question") or "Roll Call Vote",
+            "question": detail.get("voteQuestion") or v.get("voteQuestion") or v.get("voteType") or "Roll Call Vote",
             "result": v.get("result") or "",
             "position": (match or {}).get("votePosition") or (match or {}).get("voteCast") or "Not Recorded",
             "legislationType": leg_type or None,
