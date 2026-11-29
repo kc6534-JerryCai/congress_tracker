@@ -12,16 +12,8 @@ import {
 } from "recharts";
 import { BILL_TYPES, billLabel, formatDate, useApi } from "../api.js";
 import FollowButton from "../components/FollowButton.jsx";
+import { CHART_INK, STATUS_COLORS, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.js";
 
-const STATUS_COLORS = {
-  Introduced: "#64748b",
-  "In Committee": "#2b5ca6",
-  "Passed House": "#0284c7",
-  "Passed Senate": "#7c3aed",
-  "Passed Both": "#0d9488",
-  "To President": "#d97706",
-  "Became Law": "#16a34a",
-};
 
 function BillCardList({ bills, emptyMessage }) {
   if (!bills || bills.length === 0) {
@@ -140,10 +132,7 @@ export default function MemberDetailPage() {
   if (error) return <p className="error">{error.message}</p>;
 
   const current = m.terms[m.terms.length - 1];
-  const chartData = Object.entries(statsData?.sponsoredByStatus || {}).map(([status, count]) => ({
-    status,
-    count,
-  }));
+  const chartData = statusSeries(statsData?.sponsoredByStatus);
 
   return (
     <>
@@ -191,13 +180,13 @@ export default function MemberDetailPage() {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e1e5ea" />
-                <XAxis dataKey="status" tick={{ fontSize: 12, fill: "#5d6b7c" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#5d6b7c" }} />
-                <Tooltip />
-                <Bar dataKey="count" name="Bills" radius={[4, 4, 0, 0]}>
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="status" {...axisProps} interval={0} />
+                <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
+                <Tooltip {...tooltipProps} />
+                <Bar dataKey="count" name="Bills" maxBarSize={56}>
                   {chartData.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || "#1f4e8c"} />
+                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || CHART_INK} />
                   ))}
                 </Bar>
               </BarChart>
