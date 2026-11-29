@@ -4,7 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -12,7 +11,7 @@ import {
 } from "recharts";
 import { BILL_TYPES, billLabel, formatDate, useApi } from "../api.js";
 import FollowButton from "../components/FollowButton.jsx";
-import { CHART_INK, STATUS_COLORS, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.js";
+import { BlueGradient, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.jsx";
 
 
 function BillCardList({ bills, emptyMessage }) {
@@ -180,15 +179,14 @@ export default function MemberDetailPage() {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
+                <defs>
+                  <BlueGradient id="memberStatusFill" />
+                </defs>
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="status" {...axisProps} interval={0} />
                 <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
                 <Tooltip {...tooltipProps} />
-                <Bar dataKey="count" name="Bills" maxBarSize={56}>
-                  {chartData.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || CHART_INK} />
-                  ))}
-                </Bar>
+                <Bar dataKey="count" name="Bills" maxBarSize={56} fill="url(#memberStatusFill)" />
               </BarChart>
             </ResponsiveContainer>
           </div>

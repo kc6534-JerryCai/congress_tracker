@@ -1,11 +1,21 @@
-// Shared look for the Recharts charts: one navy hue (the site accent), quiet axes and grid.
+// Shared look for the Recharts charts: light blue, soft gradients, quiet axes and grid.
 import { BILL_STATUSES } from "./api.js";
 
-export const CHART_INK = "#1f4e8c";
+export const BLUE = {
+  line: "#3b8fd9", // strokes and dots
+  top: "#5aaaf0", // bar gradient, strong end
+  bottom: "#b3d9fa", // bar gradient, soft end
+};
 
-// Statuses are stages of one process, so they get one hue, light (early) -> dark (law).
-const STATUS_RAMP = ["#9fb3cf", "#7f9bc2", "#6083b3", "#4469a0", "#2d528a", "#1f4372", "#132c50"];
-export const STATUS_COLORS = Object.fromEntries(BILL_STATUSES.map((s, i) => [s, STATUS_RAMP[i]]));
+/** A vertical (or horizontal) light-blue gradient to put inside a chart's <defs>. */
+export function BlueGradient({ id, horizontal = false }) {
+  return (
+    <linearGradient id={id} x1="0" y1={horizontal ? "0" : "1"} x2={horizontal ? "1" : "0"} y2="0">
+      <stop offset="0%" stopColor={BLUE.bottom} />
+      <stop offset="100%" stopColor={BLUE.top} />
+    </linearGradient>
+  );
+}
 
 /** { status: count } -> [{ status, count }] in process order. */
 export function statusSeries(byStatus = {}) {
@@ -21,7 +31,7 @@ export const axisProps = {
 export const gridProps = { stroke: "#eceff2", vertical: false };
 
 export const tooltipProps = {
-  cursor: { fill: "rgba(31, 78, 140, 0.06)", stroke: "#c9d0d8" },
+  cursor: { fill: "rgba(59, 143, 217, 0.07)", stroke: "#c9d0d8" },
   contentStyle: { borderRadius: 0, border: "1px solid #e1e5ea", fontSize: 13, padding: "6px 10px" },
   labelStyle: { color: "#1c2430", fontWeight: 600, marginBottom: 2 },
   itemStyle: { color: "#1c2430", padding: 0 },

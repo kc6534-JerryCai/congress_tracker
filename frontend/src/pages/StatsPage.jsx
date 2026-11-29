@@ -4,14 +4,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { useApi } from "../api.js";
-import { CHART_INK, STATUS_COLORS, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.js";
+import { BLUE, BlueGradient, axisProps, gridProps, statusSeries, tooltipProps } from "../chartTheme.jsx";
 
 export default function StatsPage() {
   const { data, error, loading } = useApi("/stats/bills");
@@ -57,6 +56,12 @@ export default function StatsPage() {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={monthData} margin={{ top: 10, right: 20, left: 0, bottom: 8 }}>
+                <defs>
+                  <linearGradient id="monthFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={BLUE.top} stopOpacity={0.35} />
+                    <stop offset="100%" stopColor={BLUE.top} stopOpacity={0.03} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="month" {...axisProps} />
                 <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
@@ -65,11 +70,10 @@ export default function StatsPage() {
                   type="linear"
                   dataKey="count"
                   name="Bills"
-                  stroke={CHART_INK}
+                  stroke={BLUE.line}
                   strokeWidth={2}
-                  fill={CHART_INK}
-                  fillOpacity={0.08}
-                  activeDot={{ r: 4, fill: CHART_INK, stroke: "#fff", strokeWidth: 2 }}
+                  fill="url(#monthFill)"
+                  activeDot={{ r: 4, fill: BLUE.line, stroke: "#fff", strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -82,15 +86,14 @@ export default function StatsPage() {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={statusData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
+                <defs>
+                  <BlueGradient id="statusFill" />
+                </defs>
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="status" {...axisProps} interval={0} />
                 <YAxis allowDecimals={false} {...axisProps} axisLine={false} width={36} />
                 <Tooltip {...tooltipProps} />
-                <Bar dataKey="count" name="Bills" maxBarSize={56}>
-                  {statusData.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || CHART_INK} />
-                  ))}
-                </Bar>
+                <Bar dataKey="count" name="Bills" maxBarSize={56} fill="url(#statusFill)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -109,11 +112,14 @@ export default function StatsPage() {
                   layout="vertical"
                   margin={{ top: 4, right: 20, left: 8, bottom: 8 }}
                 >
+                  <defs>
+                    <BlueGradient id="policyFill" horizontal />
+                  </defs>
                   <CartesianGrid {...gridProps} vertical horizontal={false} />
                   <XAxis type="number" allowDecimals={false} {...axisProps} />
                   <YAxis type="category" dataKey="area" width={190} {...axisProps} axisLine={false} />
                   <Tooltip {...tooltipProps} />
-                  <Bar dataKey="count" name="Bills" fill={CHART_INK} barSize={16} />
+                  <Bar dataKey="count" name="Bills" fill="url(#policyFill)" barSize={16} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
