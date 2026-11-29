@@ -1,11 +1,16 @@
 import asyncio
+from collections import Counter
 import os
+from typing import Optional
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import re
+
+import bill_index
 import congress_client as cc
 from tracking_activity import member_activity
 
@@ -43,6 +48,31 @@ CONGRESS_GOV_SLUGS = {
 }
 
 
+def classify_bill_status(bill: dict) -> str:
+    """Classify a bill into a human-readable status based on its latest action text."""
+    text = ((bill.get("latestAction") or {}).get("text") or "").strip()
+    t = text.lower()
+
+    if "became public law" in t or "became law" in t:
+        return "Became Law"
+    if "presented to president" in t or "signed by" in t:
+        return "To President"
+    if "passed" in t and "house" in t and "senate" in t:
+        return "Passed Both"
+    if "passed senate" in t or "passed the senate" in t:
+        return "Passed Senate"
+    if (
+        "passed house" in t
+        or "passed the house" in t
+        or "agreed to in house" in t
+        or "on passage passed" in t
+    ):
+        return "Passed House"
+    if re.search(r"referred to", t):
+        return "In Committee"
+    return "Introduced"
+
+
 def _bill_summary(b: dict) -> dict:
     return {
         "congress": b.get("congress"),
@@ -53,35 +83,98 @@ def _bill_summary(b: dict) -> dict:
         "updateDate": b.get("updateDate"),
         "originChamber": b.get("originChamber"),
         "latestAction": b.get("latestAction"),
+        "status": classify_bill_status(b),
     }
+
+
+def _normalize_iso_datetime(value: Optional[str], end_of_day: bool = False) -> Optional[str]:
+    """Convert YYYY-MM-DD to the UTC ISO-8601 format expected by Congress.gov."""
+    if not value:
+        return None
+    v = value.strip()
+    if len(v) == 10:
+        return f"{v}T23:59:59Z" if end_of_day else f"{v}T00:00:00Z"
+    return v
 
 
 # ---------- Bills ----------
 
 @app.get("/api/bills")
 async def list_bills(
-    q: str | None = None,
-    type: str | None = Query(None, description="hr, s, hjres, sjres, hres, sres, hconres, sconres"),
+    q: Optional[str] = None,
+    type: Optional[str] = Query(None, description="hr, s, hjres, sjres, hres, sres, hconres, sconres"),
+    status: Optional[str] = Query(None, description="Became Law, Passed Both, Passed Senate, Passed House, To President, In Committee, Introduced"),
+    fromDateTime: Optional[str] = Query(None, description="Filter bills updated on or after this date (YYYY-MM-DD or ISO-8601)"),
+    toDateTime: Optional[str] = Query(None, description="Filter bills updated on or before this date (YYYY-MM-DD or ISO-8601)"),
     offset: int = 0,
     limit: int = Query(20, le=100),
 ):
     path = f"/bill/{cc.CURRENT_CONGRESS}" + (f"/{type.lower()}" if type else "")
 
-    if not q:
-        data = await cc.get(path, offset=offset, limit=limit, sort="updateDate desc")
+    extra: dict = {}
+    from_iso = _normalize_iso_datetime(fromDateTime, end_of_day=False)
+    to_iso = _normalize_iso_datetime(toDateTime, end_of_day=True)
+    if from_iso:
+        extra["fromDateTime"] = from_iso
+    if to_iso:
+        extra["toDateTime"] = to_iso
+
+    if not q and not status:
+        data = await cc.get(
+            path,
+            offset=offset,
+            limit=limit,
+            sort="updateDate desc",
+            **extra,
+        )
+        bills = [_bill_summary(b) for b in data["bills"]]
+        bill_index.upsert_bills(bills)
         return {
             "count": data["pagination"]["count"],
-            "bills": await _with_sponsors([_bill_summary(b) for b in data["bills"]]),
+            "bills": await _with_sponsors(bills),
         }
 
-    # The Congress API has no keyword search, so filter titles of the 250 most recently updated bills.
-    data = await cc.get(path, limit=250, sort="updateDate desc")
-    words = q.lower().split()
-    matches = [b for b in data["bills"] if all(w in (b.get("title") or "").lower() for w in words)]
+    # Fetch up to 250 matching bills from Congress.gov and also index them locally.
+    data = await cc.get(path, limit=250, sort="updateDate desc", **extra)
+    api_summaries = [_bill_summary(b) for b in data["bills"]]
+    bill_index.upsert_bills(api_summaries)
+
+    words = q.lower().split() if q else []
+    matches = [
+        b
+        for b in api_summaries
+        if (not words or all(w in (b.get("title") or "").lower() for w in words))
+        and (not status or b["status"] == status)
+    ]
+
+    # Merge with locally indexed SQLite bills for keyword searches beyond the latest 250.
+    if q:
+        indexed = bill_index.search_bills(
+            q=q,
+            bill_type=type,
+            status=status,
+            from_date=fromDateTime,
+            to_date=toDateTime,
+        )
+        seen = {(b["congress"], b["type"], str(b["number"])) for b in api_summaries}
+        for b in indexed:
+            key = (b["congress"], b["type"], str(b["number"]))
+            if key not in seen:
+                seen.add(key)
+                matches.append(b)
+        matches.sort(key=lambda b: b.get("updateDate") or "", reverse=True)
+
+    total_indexed = bill_index.indexed_count()
+    notes = []
+    if q:
+        notes.append(f"Keyword search covers the 250 most recent API results plus {total_indexed:,} locally indexed bills.")
+    if status:
+        notes.append(f"Status '{status}' is classified from each bill's latest action.")
+
     return {
         "count": len(matches),
-        "bills": await _with_sponsors([_bill_summary(b) for b in matches[offset : offset + limit]]),
-        "note": "Keyword search covers the 250 most recently updated bills.",
+        "bills": await _with_sponsors(matches[offset : offset + limit]),
+        "note": " ".join(notes) if notes else None,
     }
 
 
@@ -286,10 +379,10 @@ def _member_summary(m: dict) -> dict:
 
 @app.get("/api/members")
 async def list_members(
-    q: str | None = None,
-    state: str | None = None,
-    party: str | None = None,
-    chamber: str | None = Query(None, description="House or Senate"),
+    q: Optional[str] = None,
+    state: Optional[str] = None,
+    party: Optional[str] = None,
+    chamber: Optional[str] = Query(None, description="House or Senate"),
 ):
     members = [_member_summary(m) for m in await _all_current_members()]
     if q:
@@ -307,9 +400,10 @@ async def list_members(
 @app.get("/api/members/{bioguide_id}")
 async def member_detail(bioguide_id: str):
     try:
-        detail, sponsored = await asyncio.gather(
+        detail, sponsored, cosponsored = await asyncio.gather(
             cc.get(f"/member/{bioguide_id}"),
             cc.get(f"/member/{bioguide_id}/sponsored-legislation", limit=20),
+            cc.get(f"/member/{bioguide_id}/cosponsored-legislation", limit=20),
         )
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
@@ -338,7 +432,161 @@ async def member_detail(bioguide_id: str):
         "sponsoredBills": [
             _bill_summary(b) for b in sponsored.get("sponsoredLegislation", []) if b.get("type")
         ],
+        "cosponsoredBills": [
+            _bill_summary(b) for b in cosponsored.get("cosponsoredLegislation", []) if b.get("type")
+        ],
     }
+
+
+# ---------- Votes ----------
+
+@app.get("/api/members/{bioguide_id}/votes")
+async def member_votes(bioguide_id: str, limit: int = Query(15, le=30)):
+    """Fetch recent House roll-call votes for a member via Congress.gov v3 /house-vote endpoints."""
+    try:
+        detail = await cc.get(f"/member/{bioguide_id}")
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            raise HTTPException(404, "Member not found")
+        raise
+
+    m = detail["member"]
+    terms = m.get("terms", [])
+    latest_term = terms[-1] if terms else {}
+    chamber = latest_term.get("chamber", "")
+
+    if "Senate" in chamber:
+        return {
+            "chamber": "Senate",
+            "supported": False,
+            "votes": [],
+            "note": "Congress.gov API v3 currently provides House roll-call votes only; Senate roll-call votes are published on senate.gov.",
+        }
+
+    congress = latest_term.get("congress") or cc.CURRENT_CONGRESS
+    raw_votes = []
+    used_session = 1
+    for session in (2, 1):
+        try:
+            data = await cc.get(f"/house-vote/{congress}/{session}", limit=limit, sort="rollCallNumber desc")
+            items = data.get("houseRollCallVotes") or data.get("votes") or []
+            if items:
+                raw_votes = items[:limit]
+                used_session = session
+                break
+        except httpx.HTTPStatusError:
+            continue
+
+    if not raw_votes:
+        return {
+            "chamber": "House",
+            "supported": True,
+            "congress": congress,
+            "votes": [],
+            "note": f"No House roll-call votes returned for the {congress}th Congress.",
+        }
+
+    async def fetch_vote_record(v: dict) -> Optional[dict]:
+        roll = v.get("rollCallNumber") or v.get("voteNumber")
+        if roll is None:
+            return None
+        try:
+            members_data = await cc.get(
+                f"/house-vote/{congress}/{used_session}/{roll}/members",
+                ttl=3600,
+                limit=500,
+            )
+        except httpx.HTTPStatusError:
+            return None
+        member_votes_list = members_data.get("houseVoteMemberVotes") or members_data.get("results") or []
+        match = next((mv for mv in member_votes_list if mv.get("bioguideId") == bioguide_id), None)
+        leg_type = (v.get("legislationType") or "").lower()
+        leg_num = v.get("legislationNumber")
+        return {
+            "congress": congress,
+            "session": used_session,
+            "rollNumber": roll,
+            "date": (v.get("startDate") or v.get("updateDate") or "")[:10],
+            "question": v.get("voteQuestion") or v.get("question") or "Roll Call Vote",
+            "result": v.get("result") or "",
+            "position": (match or {}).get("votePosition") or (match or {}).get("voteCast") or "Not Recorded",
+            "legislationType": leg_type or None,
+            "legislationNumber": leg_num or None,
+            "url": v.get("sourceDataURL") or None,
+        }
+
+    records = await asyncio.gather(*(fetch_vote_record(v) for v in raw_votes))
+    votes = [r for r in records if r is not None]
+    return {
+        "chamber": "House",
+        "supported": True,
+        "congress": congress,
+        "session": used_session,
+        "votes": votes,
+    }
+
+
+# ---------- Stats ----------
+
+@app.get("/api/stats/bills")
+async def bill_stats():
+    """Aggregate stats for the 250 most recently updated bills: by month, status, and policy area."""
+    data = await cc.get(f"/bill/{cc.CURRENT_CONGRESS}", limit=250, sort="updateDate desc")
+    bills = [_bill_summary(b) for b in data.get("bills", [])]
+    bill_index.upsert_bills(bills)
+
+    by_month: Counter = Counter()
+    by_status: Counter = Counter()
+    by_type: Counter = Counter()
+
+    for b in bills:
+        intro = b.get("introducedDate") or ""
+        if len(intro) >= 7:
+            by_month[intro[:7]] += 1
+        by_status[b["status"]] += 1
+        if b.get("type"):
+            by_type[b["type"].upper()] += 1
+
+    # Sample up to 40 bills for policyArea (detail endpoint is cached in memory).
+    details = await asyncio.gather(
+        *(cc.get(f"/bill/{b['congress']}/{b['type']}/{b['number']}") for b in bills[:40]),
+        return_exceptions=True,
+    )
+    by_policy: Counter = Counter()
+    for d in details:
+        if isinstance(d, Exception):
+            continue
+        area = ((d.get("bill") or {}).get("policyArea") or {}).get("name")
+        if area:
+            by_policy[area] += 1
+
+    return {
+        "total": len(bills),
+        "byMonth": dict(sorted(by_month.items())),
+        "byStatus": dict(by_status),
+        "byPolicyArea": dict(by_policy.most_common(12)),
+        "byType": dict(by_type.most_common()),
+    }
+
+
+@app.get("/api/members/{bioguide_id}/stats")
+async def member_stats(bioguide_id: str):
+    """Stats for a specific member's sponsored bills: counts by status."""
+    try:
+        sponsored = await cc.get(f"/member/{bioguide_id}/sponsored-legislation", limit=250)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            raise HTTPException(404, "Member not found")
+        raise
+
+    by_status: dict[str, int] = {}
+    for b in sponsored.get("sponsoredLegislation", []):
+        if not b.get("type"):
+            continue  # Skip amendments.
+        status = classify_bill_status(b)
+        by_status[status] = by_status.get(status, 0) + 1
+
+    return {"sponsoredByStatus": by_status}
 
 
 @app.get("/api/health")

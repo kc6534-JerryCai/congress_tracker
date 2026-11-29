@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BILL_TYPES, useApi } from "../api.js";
+import { BILL_STATUSES, BILL_TYPES, useApi } from "../api.js";
 import BillTile from "../components/BillTile.jsx";
 
 const PAGE_SIZE = 24;
@@ -10,21 +10,28 @@ export default function BillsPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
   const type = params.get("type") || "";
+  const status = params.get("status") || "";
+  const fromDateTime = params.get("fromDateTime") || "";
+  const toDateTime = params.get("toDateTime") || "";
   const page = Number(params.get("page") || 0);
   const [draft, setDraft] = useState(q);
 
   const { data, error, loading } = useApi("/bills", {
     q,
     type,
+    status,
+    fromDateTime,
+    toDateTime,
     offset: page * PAGE_SIZE,
     limit: PAGE_SIZE,
   });
 
   const update = (changes) => {
-    const next = { q, type, page: 0, ...changes };
+    const next = { q, type, status, fromDateTime, toDateTime, page: 0, ...changes };
     setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)));
   };
 
+  const hasFilters = Boolean(q || type || status || fromDateTime || toDateTime);
   const totalPages = data ? Math.ceil(data.count / PAGE_SIZE) : 0;
 
   return (
@@ -45,13 +52,49 @@ export default function BillsPage() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <select value={type} onChange={(e) => update({ type: e.target.value })}>
+        <select value={type} onChange={(e) => update({ type: e.target.value })} aria-label="Bill type">
           <option value="">All types</option>
           {Object.entries(BILL_TYPES).map(([k, label]) => (
             <option key={k} value={k}>{label}</option>
           ))}
         </select>
+        <select value={status} onChange={(e) => update({ status: e.target.value })} aria-label="Bill status">
+          <option value="">All statuses</option>
+          {BILL_STATUSES.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+        <label className="filter-date">
+          <span className="muted small">Updated from</span>
+          <input
+            type="date"
+            value={fromDateTime}
+            max={toDateTime || undefined}
+            onChange={(e) => update({ fromDateTime: e.target.value })}
+          />
+        </label>
+        <label className="filter-date">
+          <span className="muted small">to</span>
+          <input
+            type="date"
+            value={toDateTime}
+            min={fromDateTime || undefined}
+            onChange={(e) => update({ toDateTime: e.target.value })}
+          />
+        </label>
         <button type="submit">Search</button>
+        {hasFilters && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setDraft("");
+              setParams({});
+            }}
+          >
+            Clear
+          </button>
+        )}
       </form>
 
       {data?.note && <p className="muted small">{data.note}</p>}

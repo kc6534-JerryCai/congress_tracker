@@ -49,6 +49,7 @@ export default function Header({ overlay = false }) {
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/bills">Bills</NavLink>
           <NavLink to="/members">Members</NavLink>
+          <NavLink to="/stats">Stats</NavLink>
           <NavLink
             to="/tracking"
             className={({ isActive }) => `tracking-nav${isActive ? " active" : ""}`}

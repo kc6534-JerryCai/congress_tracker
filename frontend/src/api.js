@@ -47,6 +47,16 @@ export const BILL_TYPES = {
   sres: "S.Res.",
 };
 
+export const BILL_STATUSES = [
+  "Introduced",
+  "In Committee",
+  "Passed House",
+  "Passed Senate",
+  "Passed Both",
+  "To President",
+  "Became Law",
+];
+
 /** "2026-10-22" -> "October 22, 2026" (parsed as UTC so the day never shifts). */
 export function formatDate(iso, month = "long") {
   if (!iso) return "";
